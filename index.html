@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>صانع ملصقات واتساب</title>
+    <style>
+        :root {
+            --wa-green: #25D366;
+            --wa-dark: #075E54;
+            --wa-teal: #128C7E;
+            --bg-color: #f0f2f5;
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--bg-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: #111b21;
+        }
+
+        .container {
+            background: #ffffff;
+            width: 92%;
+            max-width: 420px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            padding: 25px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header {
+            background: var(--wa-dark);
+            color: white;
+            margin: -25px -20px 25px -20px;
+            padding: 20px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .screen {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .btn {
+            width: 100%;
+            padding: 15px;
+            margin: 9px 0;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.1s, background 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .btn:active {
+            transform: scale(0.97);
+        }
+
+        .btn-primary {
+            background-color: var(--wa-green);
+            color: white;
+            box-shadow: 0 4px 12px rgba(37, 211, 102, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: var(--wa-teal);
+            color: white;
+        }
+
+        .btn-outline {
+            background-color: #f0f2f5;
+            color: #3b4a54;
+            border: 1px solid #d1d7db;
+        }
+
+        .btn-danger {
+            background-color: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fecaca;
+        }
+
+        .btn-small {
+            padding: 10px;
+            font-size: 0.92rem;
+            margin-top: 10px;
+        }
+
+        /* منطقة تعديل الملصق (512x512) */
+        .editor-wrapper {
+            margin: 15px auto;
+            width: 280px;
+            height: 280px;
+            border: 3px dashed var(--wa-teal);
+            border-radius: 16px;
+            position: relative;
+            overflow: hidden;
+            background-image: 
+                linear-gradient(45deg, #e5e5e5 25%, transparent 25%), 
+                linear-gradient(-45deg, #e5e5e5 25%, transparent 25%), 
+                linear-gradient(45deg, transparent 75%, #e5e5e5 75%), 
+                linear-gradient(-45deg, transparent 75%, #e5e5e5 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+            touch-action: none;
+            cursor: grab;
+        }
+
+        .editor-wrapper:active {
+            cursor: grabbing;
+        }
+
+        canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .controls {
+            margin: 15px 0;
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 12px;
+        }
+
+        .controls label {
+            display: block;
+            font-size: 0.9rem;
+            margin-bottom: 8px;
+            color: #54656f;
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--wa-teal);
+        }
+
+        .pack-input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #d1d7db;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            margin-bottom: 12px;
+            text-align: right;
+        }
+
+        .action-row {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        /* شريط الحزمة السفلي */
+        .pack-bar {
+            margin-top: 18px;
+            padding: 12px 14px;
+            background: #e7fce3;
+            border: 1px solid #b7f0b1;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .pack-bar-info {
+            text-align: right;
+            font-size: 0.9rem;
+            color: var(--wa-dark);
+            font-weight: bold;
+        }
+
+        .pack-bar-btn {
+            background: var(--wa-dark);
+            color: #fff;
+            border: none;
+            border-radius: 9px;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        /* شبكة ملصقات الحزمة */
+        .pack-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin: 14px 0;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+
+        .pack-item {
+            position: relative;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            padding: 6px;
+            background: #f9fafb;
+        }
+
+        .pack-item img {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            object-fit: contain;
+            display: block;
+            border-radius: 6px;
+        }
+
+        .remove-item-btn {
+            position: absolute;
+            top: -6px;
+            left: -6px;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: none;
+            background: #ef4444;
+            color: #fff;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            line-height: 1;
+        }
+
+        .empty-pack {
+            padding: 20px;
+            color: #667781;
+            font-size: 0.92rem;
+            background: #f8f9fa;
+            border-radius: 12px;
+            margin: 12px 0;
+        }
+
+        /* رسالة منبثقة */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #323232;
+            color: white;
+            padding: 14px 24px;
+            border-radius: 30px;
+            font-size: 0.95rem;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s;
+            max-width: 90%;
+        }
+
+        .toast.show {
+            opacity: 1;
+        }
+
+        .badge {
+            background: #e7fce3;
+            color: var(--wa-dark);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <span>✨ صانع ملصقات واتساب</span>
+    </div>
+
+    <!-- الشاشة 1: الرئيسية -->
+    <div id="screen-home" class="screen active">
+        <p style="color: #54656f; margin-bottom: 20px;">حوّل صورك المفضلة إلى ملصقات واتساب احترافية واجمعها في حزمة</p>
+        <button class="btn btn-primary" onclick="goTo('screen-type')">
+            <span>➕ إنشاء ملصقات واتساب</span>
+        </button>
+        <button class="btn btn-outline" onclick="openPackScreen()">
+            <span>📦 حزمة الملصقات (<span id="home-pack-count">0</span>/30)</span>
+        </button>
+    </div>
+
+    <!-- الشاشة 2: اختيار نوع الملصق -->
+    <div id="screen-type" class="screen">
+        <h3 style="margin-top: 0;">اختر نوع الملصق</h3>
+        <button class="btn btn-primary" onclick="goTo('screen-upload')">
+            <span>🖼️ إنشاء ملصق صورة</span>
+        </button>
+        <button class="btn btn-outline" onclick="showToast('انتظر قريبا')">
+            <span>🎬 إنشاء ملصق متحرك (فيديو)</span>
+        </button>
+        <button class="btn btn-outline btn-small" onclick="goTo('screen-home')">رجوع</button>
+    </div>
+
+    <!-- الشاشة 3: تحميل الصورة -->
+    <div id="screen-upload" class="screen">
+        <h3 style="margin-top: 0;">تحميل الصورة</h3>
+        <p style="font-size: 0.9rem; color: #667781;">اختر مصدر الصورة (سيطلب المتصفح السماح بالوصول)</p>
+        
+        <button class="btn btn-secondary" onclick="document.getElementById('input-camera').click()">
+            <span>📷 من كاميرا الهاتف</span>
+        </button>
+        <input type="file" id="input-camera" accept="image/*" capture="environment" style="display: none;" onchange="loadImage(event)">
+
+        <button class="btn btn-primary" onclick="document.getElementById('input-gallery').click()">
+            <span>📁 استيراد من الملفات</span>
+        </button>
+        <input type="file" id="input-gallery" accept="image/*" style="display: none;" onchange="loadImage(event)">
+
+        <button class="btn btn-outline btn-small" onclick="goTo('screen-type')">رجوع</button>
+    </div>
+
+    <!-- الشاشة 4: التعديل وضبط الإطار -->
+    <div id="screen-editor" class="screen">
+        <span class="badge">المقاس الرسمي: 512 × 512</span>
+        <div style="font-size: 0.85rem; color: #667781; margin-bottom: 5px;">اسحب الصورة بإصبعك لضبط مكانها داخل الإطار</div>
+        
+        <div class="editor-wrapper" id="canvas-container">
+            <canvas id="sticker-canvas" width="512" height="512"></canvas>
+        </div>
+
+        <div class="controls">
+            <label for="zoom-slider">🔍 تكبير / تصغير الصورة</label>
+            <input type="range" id="zoom-slider" min="0.2" max="3" step="0.05" value="1" oninput="updateZoom(this.value)">
+            
+            <div class="action-row">
+                <button class="btn btn-outline btn-small" style="margin:0;" onclick="rotateImage()">🔄 تدوير</button>
+                <button class="btn btn-outline btn-small" style="margin:0;" onclick="resetTransform()">🎯 توسيط</button>
+            </div>
+        </div>
+
+        <button class="btn btn-primary" onclick="createSticker()">
+            <span>✅ إنشاء الملصق</span>
+        </button>
+        <button class="btn btn-outline btn-small" onclick="goTo('screen-upload')">تغيير الصورة</button>
+    </div>
+
+    <!-- الشاشة 5: الملصق الجاهز وإضافته للحزمة أو تصديره -->
+    <div id="screen-export" class="screen">
+        <h3 style="margin-top: 0; color: var(--wa-dark);">🎉 ملصقك جاهز!</h3>
+        <img id="final-preview" style="width: 170px; height: 170px; border-radius: 12px; border: 2px solid #ddd; margin: 10px auto; display: block; background: #f9f9f9;">
+        
+        <button class="btn btn-primary" onclick="addCurrentStickerToPack()">
+            <span>📦 إضافة الملصق إلى الحزمة</span>
+        </button>
+
+        <button class="btn btn-secondary" onclick="exportSingleStickerToWhatsApp()">
+            <span>📤 تصدير إلى واتساب</span>
+        </button>
+        
+        <button class="btn btn-outline btn-small" onclick="downloadSticker()">
+            <span>💾 حفظ الملصق على الهاتف (WebP)</span>
+        </button>
+
+        <button class="btn btn-outline btn-small" onclick="goTo('screen-editor')">✏️ تعديل مكان الملصق</button>
+        <button class="btn btn-outline btn-small" onclick="goTo('screen-home')">🏠 الرئيسية</button>
+    </div>
+
+    <!-- الشاشة 6: إدارة وتصدير حزمة الملصقات -->
+    <div id="screen-pack" class="screen">
+        <h3 style="margin-top: 0; color: var(--wa-dark);">📦 حزمة الملصقات</h3>
+        <span class="badge" id="pack-status-badge">0 / 30 ملصق (الحد الأدنى للحزمة: 3)</span>
+
+        <input type="text" id="pack-name-input" class="pack-input" placeholder="اسم حزمة الملصقات (مثال: حزمة أحمد)" value="حزمة ملصقاتي">
+
+        <div id="pack-list-container"></div>
+
+        <button class="btn btn-primary" onclick="exportPackToWhatsApp()">
+            <span>📤 تصدير الحزمة إلى واتساب</span>
+        </button>
+
+        <button class="btn btn-secondary btn-small" onclick="goTo('screen-upload')">
+            <span>➕ إضافة ملصق جديد للحزمة</span>
+        </button>
+
+        <button class="btn btn-danger btn-small" onclick="clearPack()">
+            <span>🗑️ تفريغ الحزمة</span>
+        </button>
+
+        <button class="btn btn-outline btn-small" onclick="goTo('screen-home')">رجوع للرئيسية</button>
+    </div>
+
+    <!-- شريط الحزمة الثابت في أسفل الكارت -->
+    <div class="pack-bar">
+        <div class="pack-bar-info">
+            📦 الحزمة: <span id="bar-pack-count">0</span> / 30 ملصق
+        </div>
+        <button class="pack-bar-btn" onclick="openPackScreen()">عرض الحزمة</button>
+    </div>
+</div>
+
+<!-- إشعار منبثق -->
+<div id="toast" class="toast"></div>
+
+<script>
+    const MAX_PACK_SIZE = 30;
+    const MIN_PACK_SIZE = 3;
+
+    const canvas = document.getElementById('sticker-canvas');
+    const ctx = canvas.getContext('2d');
+    let img = new Image();
+    
+    let scale = 1;
+    let posX = 256;
+    let posY = 256;
+    let rotation = 0;
+    let isDragging = false;
+    let startX, startY;
+    let finalStickerBlob = null;
+    let finalStickerDataUrl = null;
+    let stickerPack = [];
+
+    function goTo(screenId) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(screenId).classList.add('active');
+    }
+
+    function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        setTimeout(() => {
+            toast.classList.remove('show');
+        }, 2600);
+    }
+
+    function isInsideWebView() {
+        const ua = navigator.userAgent || '';
+        const hasWebViewBridge = typeof window.AndroidStickerBridge !== 'undefined';
+        const isAndroidWebViewUA = /\bwv\b|WebView/i.test(ua) && /Android/i.test(ua);
+        return hasWebViewBridge || isAndroidWebViewUA;
+    }
+
+    function updatePackCounters() {
+        document.getElementById('bar-pack-count').textContent = stickerPack.length;
+        document.getElementById('home-pack-count').textContent = stickerPack.length;
+        document.getElementById('pack-status-badge').textContent =
+            `${stickerPack.length} / ${MAX_PACK_SIZE} ملصق (الحد الأدنى للحزمة: ${MIN_PACK_SIZE})`;
+    }
+
+    function renderPackList() {
+        const container = document.getElementById('pack-list-container');
+        if (stickerPack.length === 0) {
+            container.innerHTML = `<div class="empty-pack">الحزمة فارغة حالياً. أنشئ ملصقات واضغط "إضافة الملصق إلى الحزمة".</div>`;
+            return;
+        }
+
+        const grid = document.createElement('div');
+        grid.className = 'pack-grid';
+
+        stickerPack.forEach((item, index) => {
+            const box = document.createElement('div');
+            box.className = 'pack-item';
+            box.innerHTML = `
+                <button class="remove-item-btn" title="حذف" onclick="removeStickerFromPack(${index})">×</button>
+                <img src="${item.dataUrl}" alt="ملصق ${index + 1}">
+            `;
+            grid.appendChild(box);
+        });
+
+        container.innerHTML = '';
+        container.appendChild(grid);
+    }
+
+    function openPackScreen() {
+        renderPackList();
+        goTo('screen-pack');
+    }
+
+    function addCurrentStickerToPack() {
+        if (!finalStickerDataUrl) return;
+        if (stickerPack.length >= MAX_PACK_SIZE) {
+            showToast(`الحد الأقصى للحزمة هو ${MAX_PACK_SIZE} ملصقاً`);
+            return;
+        }
+        stickerPack.push({
+            id: Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+            dataUrl: finalStickerDataUrl
+        });
+        updatePackCounters();
+        showToast(`✅ تمت الإضافة للحزمة (${stickerPack.length}/${MAX_PACK_SIZE})`);
+    }
+
+    function removeStickerFromPack(index) {
+        stickerPack.splice(index, 1);
+        updatePackCounters();
+        renderPackList();
+        showToast('تم حذف الملصق من الحزمة');
+    }
+
+    function clearPack() {
+        if (stickerPack.length === 0) return;
+        stickerPack = [];
+        updatePackCounters();
+        renderPackList();
+        showToast('تم تفريغ الحزمة');
+    }
+
+    function loadImage(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            img = new Image();
+            img.onload = function() {
+                resetTransform();
+                goTo('screen-editor');
+            };
+            img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+    }
+
+    function resetTransform() {
+        const minRatio = Math.min(512 / img.width, 512 / img.height);
+        scale = minRatio;
+        document.getElementById('zoom-slider').value = scale;
+        posX = 256;
+        posY = 256;
+        rotation = 0;
+        drawCanvas();
+    }
+
+    function updateZoom(val) {
+        scale = parseFloat(val);
+        drawCanvas();
+    }
+
+    function rotateImage() {
+        rotation = (rotation + 90) % 360;
+        drawCanvas();
+    }
+
+    function drawCanvas() {
+        ctx.clearRect(0, 0, 512, 512);
+        ctx.save();
+        ctx.translate(posX, posY);
+        ctx.rotate((rotation * Math.PI) / 180);
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, -img.width / 2, -img.height / 2);
+        ctx.restore();
+    }
+
+    const container = document.getElementById('canvas-container');
+
+    function getCoords(e) {
+        const rect = container.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+            x: (clientX - rect.left) * (512 / rect.width),
+            y: (clientY - rect.top) * (512 / rect.height)
+        };
+    }
+
+    container.addEventListener('mousedown', startDrag);
+    container.addEventListener('touchstart', startDrag, { passive: false });
+
+    window.addEventListener('mousemove', drag);
+    window.addEventListener('touchmove', drag, { passive: false });
+
+    window.addEventListener('mouseup', endDrag);
+    window.addEventListener('touchend', endDrag);
+
+    function startDrag(e) {
+        isDragging = true;
+        const coords = getCoords(e);
+        startX = coords.x - posX;
+        startY = coords.y - posY;
+    }
+
+    function drag(e) {
+        if (!isDragging) return;
+        e.preventDefault();
+        const coords = getCoords(e);
+        posX = coords.x - startX;
+        posY = coords.y - startY;
+        drawCanvas();
+    }
+
+    function endDrag() {
+        isDragging = false;
+    }
+
+    function createSticker() {
+        canvas.toBlob(function(blob) {
+            finalStickerBlob = blob;
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                finalStickerDataUrl = reader.result;
+                document.getElementById('final-preview').src = finalStickerDataUrl;
+                goTo('screen-export');
+            };
+            reader.readAsDataURL(blob);
+        }, 'image/webp', 0.9);
+    }
+
+    // تصدير ملصق واحد إلى واتساب (متاح فقط في WebView)
+    async function exportSingleStickerToWhatsApp() {
+        if (!finalStickerBlob) return;
+
+        if (!isInsideWebView()) {
+            showToast('الخانة غير متاحة الا في تطبيقات الويب فيو');
+            return;
+        }
+
+        if (window.AndroidStickerBridge && typeof window.AndroidStickerBridge.receiveSticker === 'function') {
+            window.AndroidStickerBridge.receiveSticker(finalStickerDataUrl);
+            showToast('✅ تم إرسال الملصق إلى التطبيق لاستيراده لواتساب');
+            return;
+        }
+
+        const file = new File([finalStickerBlob], 'whatsapp_sticker.webp', { type: 'image/webp' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({
+                    files: [file],
+                    title: 'ملصق واتساب',
+                });
+                showToast('✅ تم استيراد الملصق / إرساله لواتساب');
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    downloadSticker();
+                }
+            }
+        } else {
+            downloadSticker();
+            showToast('✅ تم تجهيز الملصق داخل WebView');
+        }
+    }
+
+    // تصدير الحزمة الكاملة إلى واتساب (متاح فقط في WebView)
+    async function exportPackToWhatsApp() {
+        if (!isInsideWebView()) {
+            showToast('الخانة غير متاحة الا في تطبيقات الويب فيو');
+            return;
+        }
+
+        if (stickerPack.length < MIN_PACK_SIZE) {
+            showToast(`أضف ${MIN_PACK_SIZE} ملصقات على الأقل لتصدير الحزمة`);
+            return;
+        }
+
+        const packName = (document.getElementById('pack-name-input').value || 'حزمة ملصقاتي').trim();
+        const payload = JSON.stringify({
+            packName: packName,
+            stickers: stickerPack.map(s => s.dataUrl)
+        });
+
+        if (window.AndroidStickerBridge && typeof window.AndroidStickerBridge.receiveStickerPack === 'function') {
+            window.AndroidStickerBridge.receiveStickerPack(payload);
+            showToast(`✅ تم إرسال الحزمة "${packName}" إلى التطبيق`);
+            return;
+        }
+
+        // احتياطي داخل WebView في حال لم يُعرّف receiveStickerPack بعد
+        const files = await Promise.all(
+            stickerPack.map(async (item, i) => {
+                const res = await fetch(item.dataUrl);
+                const blob = await res.blob();
+                return new File([blob], `${packName}_sticker_${i + 1}.webp`, { type: 'image/webp' });
+            })
+        );
+
+        if (navigator.canShare && navigator.canShare({ files })) {
+            try {
+                await navigator.share({
+                    files,
+                    title: packName
+                });
+                showToast('✅ تم تجهيز الحزمة للمشاركة/الاستيراد');
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    showToast('تعذر فتح قائمة المشاركة');
+                }
+            }
+        } else {
+            showToast('✅ الحزمة جاهزة داخل WebView بانتظار ربط الجسر');
+        }
+    }
+
+    function downloadSticker() {
+        if (!finalStickerBlob) return;
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(finalStickerBlob);
+        link.download = 'sticker_' + Date.now() + '.webp';
+        link.click();
+    }
+
+    updatePackCounters();
+    renderPackList();
+</script>
+
+</body>
+</html>
